@@ -3,426 +3,356 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>beam — drop a file, get a link</title>
-<meta name="description" content="beam is a dead-simple file sharing page. Drop a file, get a link, send it anywhere.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a99bff'/%3E%3Cstop offset='1' stop-color='%2325d0ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='%23070812'/%3E%3Cpath d='M16 7l2.4 6.6L25 16l-6.6 2.4L16 25l-2.4-6.6L7 16l6.6-2.4z' fill='url(%23g)'/%3E%3C/svg%3E">
+<title>beam — simple file sharing</title>
+<meta name="description" content="Upload a file and get a link anyone can open. No account, no signup.">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M16 22V10M11.5 14.5L16 10l4.5 4.5M10 24h12' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* ============================================================
-   beam — single file drop/share page
-   ============================================================ */
 :root{
-  --bg:#04050a;
-  --fg:#eaeefb;
-  --muted:#8a93ac;
-  --dim:#5b647c;
-  --line:rgba(255,255,255,.08);
-  --line-2:rgba(255,255,255,.14);
-  --card:rgba(255,255,255,.035);
-  --card-2:rgba(255,255,255,.055);
-  --accent:#7c6bff;
-  --accent-2:#25d0ff;
-  --accent-3:#a99bff;
-  --ok:#3ee6a5;
-  --err:#ff6b81;
-  --warn:#ffc46b;
-  --r:20px;
+  --bg:#f6f7f9;
+  --surface:#ffffff;
+  --line:#e4e7ec;
+  --line-strong:#d0d5dd;
+  --text:#0b1220;
+  --muted:#667085;
+  --dim:#98a2b3;
+  --accent:#2563eb;
+  --accent-hover:#1d4ed8;
+  --accent-soft:#eff4ff;
+  --ok:#067647;
+  --ok-soft:#ecfdf3;
+  --err:#b42318;
+  --err-soft:#fef3f2;
+  --warn:#b54708;
+  --shadow-sm:0 1px 2px rgba(16,24,40,.05);
+  --shadow-md:0 4px 12px -2px rgba(16,24,40,.08), 0 2px 4px -2px rgba(16,24,40,.05);
+  --shadow-lg:0 24px 48px -12px rgba(16,24,40,.18);
   --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{-webkit-text-size-adjust:100%}
 body{
   margin:0;
-  min-height:100%;
+  min-height:100vh;
   background:var(--bg);
-  color:var(--fg);
+  color:var(--text);
   font-family:var(--font);
-  font-size:16px;
-  line-height:1.55;
+  font-size:15px;
+  line-height:1.5;
   -webkit-font-smoothing:antialiased;
   -moz-osx-font-smoothing:grayscale;
-  overflow-x:hidden;
+  display:flex;
+  flex-direction:column;
 }
-::selection{background:rgba(124,107,255,.35);color:#fff}
 a{color:inherit;text-decoration:none}
-button{font-family:inherit}
-input{font-family:inherit}
+button,input,textarea{font-family:inherit;font-size:inherit}
+::selection{background:#dbe6ff}
 .hidden{display:none!important}
 
-/* ---------- backdrop ---------- */
-.bg{position:fixed;inset:0;z-index:-2;overflow:hidden;
-  background:
-    radial-gradient(1200px 820px at 50% -12%, #191540 0%, transparent 62%),
-    radial-gradient(900px 620px at 88% 8%, #052634 0%, transparent 56%),
-    radial-gradient(760px 700px at 6% 62%, #1a0f2c 0%, transparent 60%),
-    #04050a;
-}
-.bg .grid{
-  position:absolute;inset:-2px;
-  background-image:
-    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
-  background-size:68px 68px;
-  -webkit-mask-image:radial-gradient(ellipse 70% 55% at 50% 24%, #000 0%, transparent 78%);
-  mask-image:radial-gradient(ellipse 70% 55% at 50% 24%, #000 0%, transparent 78%);
-  opacity:.55;
-}
-.blob{position:absolute;border-radius:50%;filter:blur(100px);opacity:.42;mix-blend-mode:screen;will-change:transform}
-.blob.b1{width:620px;height:620px;left:-8%;top:-14%;background:radial-gradient(circle,#5b46ff 0%,transparent 68%);animation:drift1 26s ease-in-out infinite}
-.blob.b2{width:560px;height:560px;right:-6%;top:4%;background:radial-gradient(circle,#0ea5c9 0%,transparent 68%);animation:drift2 31s ease-in-out infinite}
-.blob.b3{width:520px;height:520px;left:32%;bottom:-22%;background:radial-gradient(circle,#7b2ff7 0%,transparent 70%);animation:drift3 36s ease-in-out infinite;opacity:.3}
-@keyframes drift1{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(60px,50px,0) scale(1.12)}}
-@keyframes drift2{0%,100%{transform:translate3d(0,0,0) scale(1.05)}50%{transform:translate3d(-70px,60px,0) scale(.94)}}
-@keyframes drift3{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(40px,-60px,0) scale(1.1)}}
+*{scrollbar-width:thin;scrollbar-color:#d0d5dd transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#d8dde6;border-radius:99px;border:3px solid transparent;background-clip:content-box}
 
-.grain{position:absolute;inset:-50%;opacity:.045;mix-blend-mode:overlay;pointer-events:none;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  animation:grainShift 8s steps(6) infinite;
-}
-@keyframes grainShift{
-  0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}
-  60%{transform:translate(-2%,-2%)}80%{transform:translate(3%,1%)}100%{transform:translate(0,0)}
-}
-
-/* pointer light */
-#glow{
-  position:fixed;left:0;top:0;width:720px;height:720px;margin:-360px 0 0 -360px;
-  border-radius:50%;pointer-events:none;z-index:0;
-  background:radial-gradient(circle, rgba(124,107,255,.13) 0%, rgba(37,208,255,.055) 35%, transparent 66%);
-  will-change:transform;
-}
-
-/* ---------- nav ---------- */
+/* ---------- header ---------- */
 .nav{
-  position:fixed;top:0;left:0;right:0;z-index:60;
+  position:sticky;top:0;z-index:50;
   display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding:14px 26px;
-  background:linear-gradient(to bottom, rgba(4,5,10,.86), rgba(4,5,10,.28));
-  backdrop-filter:blur(16px) saturate(150%);
-  -webkit-backdrop-filter:blur(16px) saturate(150%);
-  border-bottom:1px solid rgba(255,255,255,.055);
+  height:60px;padding:0 24px;
+  background:rgba(255,255,255,.92);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
 }
-.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.02em;font-size:17px}
-.brand svg{width:26px;height:26px;filter:drop-shadow(0 0 10px rgba(124,107,255,.5))}
-.brand b{font-weight:700;letter-spacing:-.03em}
-.brand span{font-weight:400;color:var(--dim);font-size:13px;letter-spacing:0;margin-left:2px}
-.nav-right{display:flex;align-items:center;gap:10px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:16px;letter-spacing:-.01em}
+.brand svg{display:block}
+.brand b{font-weight:650}
+.brand span{color:var(--dim);font-weight:400;font-size:13px}
+.nav-right{display:flex;align-items:center;gap:8px}
 
 /* ---------- buttons ---------- */
 .btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  border-radius:12px;border:1px solid var(--line);
-  background:rgba(255,255,255,.04);color:var(--fg);
-  padding:9px 15px;font-size:13.5px;font-weight:550;letter-spacing:-.01em;
-  cursor:pointer;transition:background .18s, border-color .18s, transform .18s, box-shadow .18s;
-  white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:36px;padding:0 14px;border-radius:9px;
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--text);
+  font-size:13.5px;font-weight:550;letter-spacing:-.005em;
+  cursor:pointer;white-space:nowrap;
+  box-shadow:var(--shadow-sm);
+  transition:background .15s, border-color .15s, color .15s;
 }
-.btn:hover{background:rgba(255,255,255,.08);border-color:var(--line-2)}
-.btn:active{transform:translateY(1px)}
-.btn:focus-visible{outline:2px solid rgba(124,107,255,.75);outline-offset:2px}
-.btn.primary{
-  background:linear-gradient(100deg,#7c6bff 0%,#5b8cff 45%,#25d0ff 100%);
-  border:1px solid rgba(255,255,255,.16);color:#07080f;font-weight:650;
-  box-shadow:0 10px 30px -12px rgba(124,107,255,.9), inset 0 1px 0 rgba(255,255,255,.35);
-}
-.btn.primary:hover{filter:brightness(1.08);background:linear-gradient(100deg,#8a7bff 0%,#6a98ff 45%,#3ad9ff 100%)}
-.btn.big{padding:14px 26px;font-size:15px;border-radius:14px}
+.btn:hover{background:#f9fafb;border-color:#b8c0cc}
+.btn:active{background:#f2f4f7}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn svg{flex:0 0 auto}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(16,24,40,.1)}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.big{height:44px;padding:0 20px;font-size:14.5px;border-radius:10px}
 .btn.block{width:100%}
-.btn[disabled]{opacity:.55;pointer-events:none}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn.ok{background:var(--ok-soft);border-color:#abefc6;color:var(--ok)}
 
 /* ---------- layout ---------- */
-.wrap{position:relative;z-index:1;max-width:940px;margin:0 auto;padding:0 24px}
-main{padding:132px 0 90px;min-height:100vh;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:820px;margin:0 auto;padding:0 24px}
+main{flex:1;padding:56px 0 64px}
 
 /* ---------- hero ---------- */
 .hero{text-align:center}
-.eyebrow{
-  display:inline-flex;align-items:center;gap:8px;
-  padding:6px 13px 6px 9px;border-radius:99px;
-  border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);
-  font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#b9c2da;font-weight:550;
-}
-.eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pulseDot 2.4s ease-in-out infinite}
-@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.75)}}
+.eyebrow{display:block;font-size:13px;color:var(--muted);margin-bottom:16px}
+.eyebrow .dot{display:none}
 
-h1{
-  margin:22px 0 0;
-  font-size:clamp(2.7rem,7.4vw,4.6rem);
-  line-height:.98;letter-spacing:-.048em;font-weight:680;
-}
-h1 .l2{display:block}
-.grad{
-  background:linear-gradient(100deg,#b0a3ff 0%,#6fe6ff 38%,#b0a3ff 72%,#6fe6ff 100%);
-  background-size:220% 100%;
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  animation:sheen 9s linear infinite;
-  filter:drop-shadow(0 6px 28px rgba(124,107,255,.28));
-}
-@keyframes sheen{0%{background-position:0% 50%}100%{background-position:220% 50%}}
+h1{margin:0;font-size:38px;line-height:1.15;letter-spacing:-.028em;font-weight:650}
+h1 .l2{display:block;color:var(--accent)}
+.sub{margin:16px auto 0;max-width:520px;color:var(--muted);font-size:15px;line-height:1.6}
+.sub em{font-style:normal;color:var(--text);font-weight:500}
 
-.sub{margin:20px auto 0;max-width:540px;color:var(--muted);font-size:16.5px;line-height:1.6}
-.sub em{font-style:normal;color:#c3cbe2;font-weight:500}
+/* ---------- modes ---------- */
+.modes{
+  display:inline-flex;gap:2px;padding:3px;margin:28px auto 0;
+  background:#edeff3;border-radius:10px;
+}
+.mode{
+  border:0;background:none;padding:7px 16px;border-radius:7px;
+  font-size:13px;font-weight:550;color:var(--muted);cursor:pointer;
+  transition:background .15s, color .15s, box-shadow .15s;
+}
+.mode:hover{color:var(--text)}
+.mode.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+.mode:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
 /* ---------- dropzone ---------- */
 .drop{
-  position:relative;margin:40px auto 0;max-width:720px;
-  border-radius:26px;border:1.5px dashed rgba(255,255,255,.16);
-  background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.012));
-  padding:52px 26px 46px;text-align:center;cursor:pointer;overflow:hidden;
-  transition:border-color .25s, background .25s, transform .25s, box-shadow .25s;
+  margin:20px auto 0;background:var(--surface);
+  border:1.5px dashed var(--line-strong);border-radius:16px;
+  padding:44px 24px 40px;text-align:center;cursor:pointer;
+  transition:border-color .15s, background .15s;
 }
-.drop::after{
-  content:"";position:absolute;inset:0;border-radius:26px;pointer-events:none;opacity:0;
-  background:radial-gradient(420px 240px at 50% 0%, rgba(124,107,255,.2), transparent 70%);
-  transition:opacity .3s;
-}
-.drop:hover{border-color:rgba(169,155,255,.45);background:linear-gradient(180deg, rgba(124,107,255,.09), rgba(255,255,255,.015))}
-.drop:hover::after{opacity:1}
-.drop.over{
-  border-color:#a99bff;transform:translateY(-3px) scale(1.005);
-  box-shadow:0 30px 80px -30px rgba(124,107,255,.75), inset 0 0 0 1px rgba(169,155,255,.25);
-  background:linear-gradient(180deg, rgba(124,107,255,.16), rgba(37,208,255,.05));
-}
-.drop.over::after{opacity:1}
-.drop-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center}
+.drop:hover{border-color:var(--accent);background:#fcfdff}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 .dz-icon{
-  position:relative;width:74px;height:74px;border-radius:22px;display:grid;place-items:center;
-  background:linear-gradient(160deg, rgba(124,107,255,.22), rgba(37,208,255,.09));
-  border:1px solid rgba(169,155,255,.28);
-  box-shadow:0 18px 50px -22px rgba(124,107,255,.9), inset 0 1px 0 rgba(255,255,255,.16);
-  transition:transform .35s cubic-bezier(.2,.8,.2,1);
+  width:52px;height:52px;margin:0 auto;border-radius:14px;
+  display:grid;place-items:center;background:var(--accent-soft);
 }
-.drop:hover .dz-icon{transform:translateY(-3px) rotate(-3deg)}
-.drop.over .dz-icon{transform:translateY(-6px) scale(1.06)}
-.dz-icon svg{width:30px;height:30px;stroke:#cfc6ff;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.dz-title{margin:20px 0 0;font-size:19px;font-weight:600;letter-spacing:-.02em}
-.dz-sub{margin:7px 0 0;color:var(--muted);font-size:14.5px}
+.dz-icon svg{width:24px;height:24px;stroke:var(--accent);stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dz-title{margin:16px 0 0;font-size:16px;font-weight:600}
+.dz-sub{margin:6px 0 0;color:var(--muted);font-size:14px}
 .dz-sub button{
-  border:0;background:none;padding:0;color:#b7a9ff;font-weight:600;font-size:inherit;cursor:pointer;
-  border-bottom:1px solid rgba(183,169,255,.4);transition:color .18s,border-color .18s;
+  border:0;background:none;padding:0;font-size:inherit;font-weight:550;
+  color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px;
 }
-.dz-sub button:hover{color:#d3c9ff;border-color:#d3c9ff}
-.dz-meta{
-  margin:22px 0 0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
-  font-size:11.5px;color:var(--dim);letter-spacing:.02em;
-}
-.chip{
-  display:inline-flex;align-items:center;gap:6px;
-  padding:5px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.07);
-  background:rgba(255,255,255,.025);color:#98a1b8;font-size:11.5px;
-}
-.chip svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.dz-sub button:hover{color:var(--accent-hover)}
 
-/* ---------- queue / results ---------- */
-.queue{max-width:720px;margin:26px auto 0;display:flex;flex-direction:column;gap:12px;text-align:left}
+/* ---------- results ---------- */
+.queue{margin:16px auto 0;display:flex;flex-direction:column;gap:10px;text-align:left}
 
 .item{
-  position:relative;border-radius:18px;border:1px solid var(--line);
-  background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
-  padding:14px 16px;animation:rise .45s cubic-bezier(.2,.8,.2,1) both;
-  overflow:hidden;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  padding:14px 16px;box-shadow:var(--shadow-sm);
 }
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.item.done{border-color:rgba(62,230,165,.24)}
-.item.fail{border-color:rgba(255,107,129,.3)}
-
+.item.done{border-color:#d3f8e2}
+.item.fail{border-color:#fecdca}
 .item-top{display:flex;align-items:center;gap:12px}
 .fileicon{
-  flex:0 0 auto;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;
-  background:rgba(124,107,255,.12);border:1px solid rgba(124,107,255,.22);
-  font-size:10px;font-weight:700;letter-spacing:.04em;color:#b9afff;text-transform:uppercase;
+  flex:0 0 auto;width:38px;height:38px;border-radius:9px;
+  display:grid;place-items:center;background:#f2f4f7;color:var(--muted);
+  font-size:10px;font-weight:650;letter-spacing:.03em;text-transform:uppercase;
 }
-.item.done .fileicon{background:rgba(62,230,165,.1);border-color:rgba(62,230,165,.24);color:#7bf0c4}
-.item.fail .fileicon{background:rgba(255,107,129,.1);border-color:rgba(255,107,129,.24);color:#ff9aa8}
-.item-name{flex:1;min-width:0;font-size:14.5px;font-weight:550;letter-spacing:-.01em;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item-size{flex:0 0 auto;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.item.done .fileicon{background:var(--ok-soft);color:var(--ok)}
+.item.fail .fileicon{background:var(--err-soft);color:var(--err)}
+.item-name{flex:1;min-width:0;font-size:14px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-size{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
 .item-body{margin-top:10px}
-.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
-.bar i{
-  display:block;height:100%;width:0;border-radius:99px;
-  background:linear-gradient(90deg,#7c6bff,#25d0ff);
-  box-shadow:0 0 14px rgba(124,107,255,.85);
-  transition:width .3s ease;
-}
+.bar{height:6px;border-radius:99px;background:#eef1f5;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .2s ease}
+.item.fail .bar i{background:var(--err)}
 .item.done .bar{display:none}
-.item.fail .bar i{background:linear-gradient(90deg,#ff6b81,#ff9a6b);box-shadow:0 0 14px rgba(255,107,129,.7)}
-.item-status{margin-top:8px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:7px}
-.item.done .item-status{color:#7bf0c4}
-.item.fail .item-status{color:#ff9aa8}
+.item-status{
+  margin-top:8px;font-size:12.5px;color:var(--muted);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.item.done .item-status{color:var(--ok)}
+.item.fail .item-status{color:var(--err)}
+.item-status .btn{height:28px;padding:0 10px;font-size:12px;border-radius:7px}
 .spinner{
-  width:11px;height:11px;border-radius:50%;border:1.6px solid rgba(255,255,255,.18);
-  border-top-color:#a99bff;animation:spin .7s linear infinite;flex:0 0 auto;
+  flex:0 0 auto;width:12px;height:12px;border-radius:50%;
+  border:2px solid #e4e7ec;border-top-color:var(--accent);
+  animation:spin .7s linear infinite;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
 
-.linkrow{display:flex;gap:8px;margin-top:11px}
+.linkrow{display:flex;gap:8px;margin-top:10px}
 .linkrow input{
-  flex:1;min-width:0;padding:10px 12px;border-radius:11px;
-  background:rgba(0,0,0,.4);border:1px solid var(--line);color:#cfd6e8;
-  font-family:var(--mono);font-size:12px;
+  flex:1;min-width:0;height:36px;padding:0 12px;
+  border:1px solid var(--line);border-radius:9px;background:#f9fafb;
+  color:var(--text);font-family:var(--mono);font-size:12px;
 }
-.linkrow input:focus{outline:none;border-color:rgba(124,107,255,.6);box-shadow:0 0 0 3px rgba(124,107,255,.13)}
-.linkrow .btn{padding:9px 13px;font-size:12.5px}
-.copy.ok{background:rgba(62,230,165,.14);border-color:rgba(62,230,165,.4);color:#8df3c9}
-.via{margin-top:9px;font-size:11.5px;color:var(--dim);display:flex;align-items:center;gap:6px}
-.via b{font-weight:550;color:#98a1b8}
+.linkrow input:focus{outline:none;background:#fff;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.linkrow .btn{height:36px}
+.copy.ok{background:var(--ok-soft);border-color:#abefc6;color:var(--ok)}
+.via{margin-top:8px;font-size:11.5px;color:var(--dim)}
+.via b{font-weight:550;color:var(--muted)}
+
+/* ---------- direct transfer panels ---------- */
+.panel{
+  margin:16px auto 0;padding:20px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow-sm);text-align:left;
+}
+.dtitle{display:flex;align-items:baseline;gap:10px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.dtitle b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtitle span{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.hint{margin:0 0 16px;font-size:12.5px;line-height:1.55;color:var(--muted)}
+.panel-head{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;font-weight:550}
+.panel .panel-head:not(:first-child){margin-top:18px}
+.panel-head .step{
+  flex:0 0 auto;width:20px;height:20px;border-radius:50%;
+  display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);
+  font-size:11px;font-weight:650;
+}
+.panel textarea{
+  width:100%;min-height:76px;padding:10px 12px;resize:vertical;
+  border:1px solid var(--line);border-radius:9px;background:#f9fafb;
+  color:var(--text);font-family:var(--mono);font-size:11.5px;line-height:1.55;word-break:break-all;
+}
+.panel textarea:focus{outline:none;background:#fff;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.panel textarea::placeholder{color:var(--dim)}
+.panel .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.panel .bar{margin-top:16px}
+.status{margin-top:10px;min-height:18px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.status.ok{color:var(--ok)}
+.status.err{color:var(--err)}
+.status.warn{color:var(--warn)}
 
 /* ---------- download view ---------- */
-.view{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 240px)}
+.view{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 320px)}
 .dl-card{
-  width:100%;max-width:560px;border-radius:24px;padding:34px 30px 28px;
-  border:1px solid rgba(255,255,255,.1);
-  background:linear-gradient(180deg, rgba(255,255,255,.065), rgba(255,255,255,.018));
-  box-shadow:0 40px 110px -46px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.1);
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  text-align:center;animation:rise .5s cubic-bezier(.2,.8,.2,1) both;
+  width:100%;max-width:480px;padding:32px 28px;text-align:center;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow-md);
 }
 .dl-badge{
-  display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;
-  background:rgba(62,230,165,.1);border:1px solid rgba(62,230,165,.24);
-  color:#8df3c9;font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:6px;
+  background:var(--ok-soft);color:var(--ok);font-size:11.5px;font-weight:600;letter-spacing:.01em;
 }
 .dl-fileicon{
-  width:82px;height:82px;margin:24px auto 0;border-radius:24px;display:grid;place-items:center;
-  background:linear-gradient(160deg, rgba(124,107,255,.24), rgba(37,208,255,.08));
-  border:1px solid rgba(169,155,255,.3);
-  box-shadow:0 24px 60px -28px rgba(124,107,255,.95);
-  font-size:15px;font-weight:700;letter-spacing:.03em;color:#cfc6ff;text-transform:uppercase;
+  width:64px;height:64px;margin:20px auto 0;border-radius:16px;
+  display:grid;place-items:center;background:#f2f4f7;color:var(--muted);
+  font-size:13px;font-weight:650;text-transform:uppercase;
 }
-.dl-name{margin:20px 0 0;font-size:22px;font-weight:620;letter-spacing:-.028em;word-break:break-word;line-height:1.25}
-.dl-meta{margin:8px 0 0;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
-#dlPreview{margin-top:22px}
-#dlPreview img{max-width:100%;max-height:300px;border-radius:14px;border:1px solid var(--line);display:block;margin:0 auto}
+.dl-name{margin:18px 0 0;font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.3;word-break:break-word}
+.dl-meta{margin:6px 0 0;font-size:13px;color:var(--muted)}
+#dlPreview{margin-top:20px}
+#dlPreview img{display:block;margin:0 auto;max-width:100%;max-height:280px;border-radius:10px;border:1px solid var(--line)}
 #dlPreview pre{
-  margin:0;text-align:left;max-height:220px;overflow:auto;padding:14px;border-radius:12px;
-  background:rgba(0,0,0,.45);border:1px solid var(--line);
-  font-family:var(--mono);font-size:11.5px;color:#a9b3c9;white-space:pre-wrap;word-break:break-word;
+  margin:0;text-align:left;max-height:220px;overflow:auto;padding:12px;
+  border-radius:9px;border:1px solid var(--line);background:#f9fafb;
+  font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--muted);
+  white-space:pre-wrap;word-break:break-word;
 }
-.dl-actions{margin-top:26px;display:flex;flex-direction:column;gap:10px}
-.dl-foot{margin-top:18px;font-size:11.5px;color:var(--dim)}
+.dl-actions{margin-top:24px;display:flex;flex-direction:column;gap:8px}
+.dl-foot{margin-top:16px;font-size:11.5px;color:var(--dim)}
 
 /* ---------- dialog ---------- */
 dialog{
-  border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:0;
-  background:linear-gradient(180deg,#0b0d16,#070810);color:var(--fg);
-  max-width:460px;width:calc(100% - 32px);
-  box-shadow:0 50px 140px -40px #000;
+  width:calc(100% - 32px);max-width:420px;padding:0;
+  border:1px solid var(--line);border-radius:14px;
+  background:var(--surface);color:var(--text);box-shadow:var(--shadow-lg);
 }
-dialog::backdrop{background:rgba(2,3,7,.7);backdrop-filter:blur(6px)}
-.dlg-body{padding:24px}
-.dlg-body h3{margin:0 0 6px;font-size:18px;letter-spacing:-.02em;font-weight:620}
-.dlg-body p{margin:0 0 16px;font-size:13.5px;color:var(--muted)}
+dialog::backdrop{background:rgba(16,24,40,.45)}
+.dlg-body{padding:22px}
+.dlg-body h3{margin:0 0 6px;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.dlg-body p{margin:0 0 14px;font-size:13px;color:var(--muted)}
 .dlg-body input{
-  width:100%;padding:12px 13px;border-radius:12px;
-  background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--fg);
-  font-family:var(--mono);font-size:12.5px;
+  width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:9px;
+  background:#f9fafb;color:var(--text);font-family:var(--mono);font-size:12.5px;
 }
-.dlg-body input:focus{outline:none;border-color:rgba(124,107,255,.65);box-shadow:0 0 0 3px rgba(124,107,255,.14)}
-.dlg-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:16px}
+.dlg-body input:focus{outline:none;background:#fff;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.dlg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 
-/* ---------- toast ---------- */
-#toasts{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:200;
-  display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:400px}
-.toast{
-  padding:11px 16px;border-radius:12px;font-size:13px;font-weight:500;
-  background:rgba(14,16,26,.96);border:1px solid var(--line-2);color:#dfe5f5;
-  box-shadow:0 18px 50px -18px #000;backdrop-filter:blur(12px);
-  animation:toastIn .3s cubic-bezier(.2,.8,.2,1) both;
+/* ---------- toasts ---------- */
+#toasts{
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;
+  display:flex;flex-direction:column;gap:8px;align-items:center;
+  pointer-events:none;width:calc(100% - 32px);max-width:420px;
 }
-.toast.err{border-color:rgba(255,107,129,.4);color:#ffc3cb}
-.toast.ok{border-color:rgba(62,230,165,.35);color:#a6f7d6}
-@keyframes toastIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
-.toast.out{animation:toastOut .25s ease forwards}
-@keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.97)}}
+.toast{
+  padding:10px 14px;border-radius:9px;font-size:13px;font-weight:500;
+  background:#101828;color:#fff;box-shadow:var(--shadow-lg);
+  animation:toastIn .2s ease both;
+}
+.toast.err{background:#912018}
+.toast.ok{background:#054f31}
+@keyframes toastIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.toast.out{animation:toastOut .18s ease forwards}
+@keyframes toastOut{to{opacity:0;transform:translateY(4px)}}
 
 /* ---------- footer ---------- */
-footer{
-  position:relative;z-index:1;margin-top:auto;padding:44px 24px 40px;text-align:center;
-  border-top:1px solid rgba(255,255,255,.05);
-}
-footer .frow{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;font-size:12.5px;color:var(--dim)}
-footer .frow a:hover{color:#c4cbe0}
-.fnote{margin:14px 0 0;font-size:11.5px;color:#454d61}
-
-/* scrollbars */
-*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
-::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:99px;border:2px solid transparent;background-clip:content-box}
-::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.26);background-clip:content-box}
+footer{border-top:1px solid var(--line);padding:26px 24px 30px;text-align:center}
+.frow{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;font-size:12.5px;color:var(--muted)}
+.frow a{color:var(--muted)}
+.frow a:hover{color:var(--text)}
+.fnote{margin:10px 0 0;font-size:11.5px;color:var(--dim)}
 
 /* ---------- responsive ---------- */
-@media (max-width:720px){
-  .nav{padding:12px 16px}
+@media (max-width:640px){
+  .nav{padding:0 16px}
   .brand span{display:none}
   .wrap{padding:0 16px}
-  main{padding-top:112px}
-  .drop{padding:40px 18px 36px;border-radius:22px}
-  h1{letter-spacing:-.04em}
-  .item{padding:13px}
+  main{padding:36px 0 48px}
+  h1{font-size:28px}
+  .drop{padding:32px 16px 28px;border-radius:14px}
+  .modes{display:flex;width:100%;margin-top:22px}
+  .mode{flex:1;padding:7px 8px}
   .linkrow{flex-wrap:wrap}
   .linkrow input{flex:1 1 100%}
   .linkrow .btn{flex:1 1 100%}
-  #glow{display:none}
+  .dl-card{padding:24px 18px}
+  .panel{padding:16px}
 }
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
-  .bg .grain{animation:none}
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
 }
 </style>
 </head>
 <body>
 
-<div class="bg" aria-hidden="true">
-  <div class="grid"></div>
-  <div class="blob b1"></div>
-  <div class="blob b2"></div>
-  <div class="blob b3"></div>
-  <div class="grain"></div>
-</div>
-<div id="glow" aria-hidden="true"></div>
-
 <header class="nav">
   <a class="brand" href="#top">
-    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="bg1" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-          <stop stop-color="#b0a3ff"/><stop offset="1" stop-color="#25d0ff"/>
-        </linearGradient>
-      </defs>
-      <path d="M16 3l3.2 9.8L29 16l-9.8 3.2L16 29l-3.2-9.8L3 16l9.8-3.2L16 3z" fill="url(#bg1)"/>
-      <circle cx="16" cy="16" r="3.1" fill="#06070d"/>
+    <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#2563eb"/>
+      <path d="M16 23V9M11.5 13.5L16 9l4.5 4.5M9 25h14" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
     </svg>
-    <b>beam</b><span>/ share</span>
+    <b>beam</b><span>/ file sharing</span>
   </a>
   <div class="nav-right">
     <button class="btn" id="openLinkBtn" type="button">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
-      open a link
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      Open a link
     </button>
-    <a class="btn primary" href="#top" id="newBtn">new upload</a>
+    <a class="btn primary" href="#top" id="newBtn">New upload</a>
   </div>
 </header>
 
 <main id="top">
   <div class="wrap">
 
-    <!-- ============ home / upload ============ -->
+    <!-- ============ upload ============ -->
     <section id="homeView" class="hero">
-      <div class="eyebrow"><span class="dot"></span>no account · no signup · instant</div>
+      <span class="eyebrow" id="eyebrow">No account. No signup. Just a link.</span>
 
-      <h1>
-        Drop a file.
-        <span class="l2 grad">Get a link.</span>
-      </h1>
+      <h1><span id="h1a">Drop a file.</span><span class="l2" id="h1b">Get a link.</span></h1>
 
-      <p class="sub">Anything you send becomes one URL. Paste it anywhere —
-        they click, they get the file. <em>Smooth, fast, no nonsense.</em></p>
+      <p class="sub" id="heroSub">Anyone with the link can download it. Sending something huge?
+        <em>Go direct — browser to browser, no size limit.</em></p>
+
+      <div class="modes" id="modes" role="tablist" aria-label="Sharing mode">
+        <button class="mode on" type="button" data-mode="link" role="tab">Share a link</button>
+        <button class="mode" type="button" data-mode="direct" role="tab">Direct · no limit</button>
+        <button class="mode" type="button" data-mode="recv" role="tab">Receive</button>
+      </div>
 
       <div class="drop" id="drop" role="button" tabindex="0" aria-label="Upload files">
         <div class="drop-inner">
@@ -432,26 +362,70 @@ footer .frow a:hover{color:#c4cbe0}
               <path d="M4 15v3a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 18v-3"/>
             </svg>
           </div>
-          <p class="dz-title">Drop it right here</p>
-          <p class="dz-sub">or <button type="button" id="browseBtn">browse your files</button> — up to 2&nbsp;GB</p>
-          <div class="dz-meta">
-            <span class="chip"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z"/></svg>private by default</span>
-            <span class="chip"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>instant link</span>
-            <span class="chip"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M12 3v18"/></svg>any file type</span>
-          </div>
+          <p class="dz-title" id="dzTitle">Drop files here</p>
+          <p class="dz-sub" id="dzSub">or <button type="button">browse your files</button> — up to 2 GB per link</p>
         </div>
         <input type="file" id="fileInput" multiple hidden>
       </div>
 
       <div class="queue" id="queue"></div>
+
+      <!-- ===== direct transfer: sender ===== -->
+      <div class="panel hidden" id="directSend">
+        <div class="dtitle">
+          <b id="dName">file</b>
+          <span id="dSize">—</span>
+        </div>
+        <p class="hint">Keep both tabs open until the transfer finishes.</p>
+
+        <div class="panel-head"><span class="step">1</span> Send them this code</div>
+        <textarea id="offerOut" readonly spellcheck="false" placeholder="building…"></textarea>
+        <div class="row">
+          <button class="btn" type="button" data-copy="#offerOut">Copy code</button>
+          <button class="btn" type="button" id="sendReset">Reset</button>
+        </div>
+
+        <div class="panel-head"><span class="step">2</span> Paste the reply they send back</div>
+        <textarea id="answerIn" spellcheck="false" placeholder="Paste their reply code here…"></textarea>
+        <div class="row">
+          <button class="btn primary" type="button" id="connectBtn">Connect and send</button>
+        </div>
+
+        <div class="bar"><i id="sendBar"></i></div>
+        <div class="status" id="sendStatus">—</div>
+      </div>
+
+      <!-- ===== direct transfer: receiver ===== -->
+      <div class="panel hidden" id="recvPanel">
+        <div class="panel-head"><span class="step">1</span> Paste the code they gave you</div>
+        <textarea id="offerIn" spellcheck="false" placeholder="Paste their code here…"></textarea>
+        <div class="row">
+          <button class="btn primary" type="button" id="acceptBtn">Generate reply</button>
+        </div>
+
+        <div class="panel-head"><span class="step">2</span> Send this reply back to them</div>
+        <textarea id="answerOut" readonly spellcheck="false" placeholder="Waiting…"></textarea>
+        <div class="row">
+          <button class="btn" type="button" data-copy="#answerOut">Copy reply</button>
+          <button class="btn" type="button" id="recvReset">Reset</button>
+        </div>
+
+        <div class="row">
+          <button class="btn primary hidden" type="button" id="saveAs">Choose where to save</button>
+          <a class="btn primary hidden" id="recvSave" download>Save the file</a>
+        </div>
+
+        <div class="bar"><i id="recvBar"></i></div>
+        <div class="status" id="recvStatus">Waiting for a code…</div>
+      </div>
     </section>
 
-    <!-- ============ download view ============ -->
+    <!-- ============ download ============ -->
     <section id="downloadView" class="view hidden">
       <div class="dl-card">
         <div class="dl-badge">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-          ready to download
+          Ready to download
         </div>
         <div class="dl-fileicon" id="dlIcon">FILE</div>
         <h2 class="dl-name" id="dlName">file</h2>
@@ -462,7 +436,7 @@ footer .frow a:hover{color:#c4cbe0}
           <button class="btn block" id="dlCopy" type="button">Copy this link</button>
           <button class="btn block" id="dlReset" type="button">Send your own file</button>
         </div>
-        <p class="dl-foot" id="dlFoot">shared with beam</p>
+        <p class="dl-foot" id="dlFoot">Shared with beam</p>
       </div>
     </section>
 
@@ -471,22 +445,22 @@ footer .frow a:hover{color:#c4cbe0}
 
 <footer>
   <div class="frow">
-    <a href="#top" onclick="window.__beamReset();return false;">upload</a>
-    <a href="#" id="footOpen">open a link</a>
-    <span>hosted links last up to 72h</span>
-    <span>self-contained links never expire</span>
+    <a href="#top" onclick="window.__beamReset();return false;">Upload</a>
+    <a href="#" id="footOpen">Open a link</a>
+    <span>Hosted links last up to 72 hours</span>
+    <span>Self-contained links never expire</span>
   </div>
-  <p class="fnote">beam · a single html file · works offline for self-contained links</p>
+  <p class="fnote">beam — a single HTML file. No accounts, no tracking, no ads.</p>
 </footer>
 
 <dialog id="openDlg">
   <form method="dialog" class="dlg-body" id="openForm">
     <h3>Open a beam link</h3>
-    <p>Paste the URL someone sent you. It will open right here.</p>
+    <p>Paste the URL someone sent you. It opens right here.</p>
     <input id="openInput" type="text" placeholder="https://…/#p=1&f=…" autocomplete="off" spellcheck="false">
     <div class="dlg-actions">
-      <button class="btn" value="cancel" type="button" id="openCancel">cancel</button>
-      <button class="btn primary" value="go" type="submit">open</button>
+      <button class="btn" value="cancel" type="button" id="openCancel">Cancel</button>
+      <button class="btn primary" value="go" type="submit">Open</button>
     </div>
   </form>
 </dialog>
@@ -501,7 +475,8 @@ footer .frow a:hover{color:#c4cbe0}
 
   const MAX_INLINE_BYTES = 64 * 1024 * 1024;   // hard guard before we try to inline
   const MAX_URL_CHARS    = 1400000;            // browsers choke past ~2M in the bar
-  const INLINE_TAIL      = 'file is too large to embed in a link and no public host accepted it';
+  const HOST_CAP         = 2 * 1024 * 1024 * 1024; // biggest single-file cap the hosts allow
+  const INLINE_TAIL      = 'too big for a self-contained link, and the hosts stop at 2 GB — send it direct instead';
 
   /* ---------------------------------------------------------------- utils */
 
@@ -729,7 +704,7 @@ footer .frow a:hover{color:#c4cbe0}
       '</div>' +
       '<div class="item-body">' +
         '<div class="bar"><i></i></div>' +
-        '<div class="item-status"><span class="spinner"></span><span class="stxt">preparing…</span></div>' +
+        '<div class="item-status"><span class="spinner"></span><span class="stxt">Preparing…</span></div>' +
       '</div>';
     el.querySelector('.item-name').textContent = file.name || 'file';
     queueEl.appendChild(el);
@@ -753,7 +728,7 @@ footer .frow a:hover{color:#c4cbe0}
     const prog = (p) => {
       if (done) return;
       const pct = Math.round(p * 100);
-      setProgress(item, p, 'uploading — ' + pct + '%');
+      setProgress(item, p, 'Uploading — ' + pct + '%');
     };
 
     try {
@@ -763,7 +738,7 @@ footer .frow a:hover{color:#c4cbe0}
       if (hosted) result = { url: hosted.url, via: hosted.name };
 
       if (!result) {
-        item.stxt.textContent = 'building a self-contained link…';
+        item.stxt.textContent = 'Building a link…';
         setProgress(item, 0.6);
         const inline = await makeInlineLink(file, prog);
         result = {
@@ -787,19 +762,19 @@ footer .frow a:hover{color:#c4cbe0}
       const copyBtn = document.createElement('button');
       copyBtn.className = 'btn copy';
       copyBtn.type = 'button';
-      copyBtn.textContent = 'copy';
+      copyBtn.textContent = 'Copy';
       copyBtn.addEventListener('click', async () => {
         const ok = await copyText(result.url);
-        copyBtn.textContent = ok ? 'copied' : 'press ctrl+c';
+        copyBtn.textContent = ok ? 'Copied' : 'Press Ctrl+C';
         copyBtn.classList.toggle('ok', ok);
-        if (ok) toast('link copied — send it anywhere', 'ok');
-        setTimeout(() => { copyBtn.textContent = 'copy'; copyBtn.classList.remove('ok'); }, 1800);
+        if (ok) toast('Link copied', 'ok');
+        setTimeout(() => { copyBtn.textContent = 'Copy'; copyBtn.classList.remove('ok'); }, 1800);
       });
 
       const shareBtn = document.createElement('button');
       shareBtn.className = 'btn';
       shareBtn.type = 'button';
-      shareBtn.textContent = 'share';
+      shareBtn.textContent = 'Share';
       shareBtn.addEventListener('click', async () => {
         if (navigator.share) {
           try {
@@ -815,12 +790,12 @@ footer .frow a:hover{color:#c4cbe0}
 
       const via = document.createElement('div');
       via.className = 'via';
-      via.innerHTML = '<span class="dot" style="width:5px;height:5px;border-radius:50%;background:#3ee6a5;display:inline-block"></span>hosted on <b></b>';
+      via.innerHTML = 'Stored on <b></b> · link ready to share';
       via.querySelector('b').textContent = result.via;
 
       item.el.classList.add('done');
       item.status.innerHTML = '';
-      item.status.textContent = 'ready — anyone with the link can download';
+      item.status.textContent = 'Ready — anyone with the link can download';
       item.el.appendChild(linkRow);
       item.el.appendChild(via);
 
@@ -829,10 +804,21 @@ footer .frow a:hover{color:#c4cbe0}
       done = true;
       item.el.classList.add('fail');
       setProgress(item, 1);
-      item.bar.style.background = 'linear-gradient(90deg,#ff6b81,#ff9a6b)';
       item.status.innerHTML = '';
-      item.status.textContent = (err && err.message) || 'upload failed';
-      toast('upload failed — ' + ((err && err.message) || 'unknown error'), 'err');
+      const msg = (err && err.message) || 'upload failed';
+      const span = document.createElement('span');
+      span.textContent = msg;
+      item.status.appendChild(span);
+
+      const alt = document.createElement('button');
+      alt.type = 'button';
+      alt.className = 'btn';
+      alt.style.marginLeft = '10px';
+      alt.textContent = 'Send direct — no limit';
+      alt.addEventListener('click', () => { setMode('direct'); startSend(file); });
+      item.status.appendChild(alt);
+
+      toast('Upload failed — ' + msg, 'err');
     }
   }
 
@@ -843,6 +829,21 @@ footer .frow a:hover{color:#c4cbe0}
     for (const f of list) {
       chain = chain.then(() => uploadOne(f)).catch(() => {});
     }
+  }
+
+  function routeFiles(files) {
+    const list = Array.from(files || []);
+    if (!list.length) return;
+    if (D.mode === 'direct') { startSend(list[0]); return; }
+
+    const heavy = list.find(f => f.size > HOST_CAP);
+    if (heavy) {
+      toast(fmt(heavy.size) + ' is past the 2 GB link cap — switching to direct, no limit', 'ok');
+      setMode('direct');
+      startSend(heavy);
+      return;
+    }
+    enqueue(list);
   }
 
   /* drag & drop */
@@ -862,7 +863,9 @@ footer .frow a:hover{color:#c4cbe0}
   dropEl.addEventListener('drop', (e) => {
     e.preventDefault(); e.stopPropagation();
     dropEl.classList.remove('over');
-    if (e.dataTransfer && e.dataTransfer.files) enqueue(e.dataTransfer.files);
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (!files || !files.length) return;
+    routeFiles(files);
   });
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => e.preventDefault());
@@ -875,15 +878,22 @@ footer .frow a:hover{color:#c4cbe0}
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputEl.click(); }
   });
   inputEl.addEventListener('change', () => {
-    if (inputEl.files && inputEl.files.length) enqueue(inputEl.files);
+    const picked = inputEl.files ? Array.from(inputEl.files) : [];
     inputEl.value = '';
+    if (picked.length) routeFiles(picked);
   });
 
   /* paste a file straight in */
   window.addEventListener('paste', (e) => {
     if (!e.clipboardData) return;
+    // don't hijack a paste into a code box
+    const t = e.target;
+    if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) return;
     const files = e.clipboardData.files;
-    if (files && files.length) { e.preventDefault(); enqueue(files); }
+    if (files && files.length) {
+      e.preventDefault();
+      routeFiles(files);
+    }
   });
 
   /* ---------------------------------------------------------- download   */
@@ -975,6 +985,441 @@ footer .frow a:hover{color:#c4cbe0}
     openFromHash();
   });
 
+  /* ===================== direct transfer — no size limit ===================== */
+  /*
+     WebRTC data channel, manual signalling (no server): the sender pastes one
+     code to the receiver, the receiver pastes one code back, then the file
+     streams chunk by chunk. Nothing is stored anywhere and there is no cap —
+     the only real limit is the receiver's disk.
+  */
+
+  const D = {
+    mode: 'link', pc: null, dc: null, role: null, file: null,
+    chunks: [], sink: null, disk: false, meta: null,
+    sent: 0, acked: 0, received: 0, lastAck: 0, t0: 0, accepted: false,
+    writeChain: Promise.resolve(), paintAt: 0, rpaintAt: 0
+  };
+
+  const sendPanel = $('#directSend');
+  const recvPanel = $('#recvPanel');
+  const offerOut = $('#offerOut');
+  const answerIn = $('#answerIn');
+  const offerIn = $('#offerIn');
+  const answerOut = $('#answerOut');
+  const sendStatus = $('#sendStatus');
+  const recvStatus = $('#recvStatus');
+  const sendBar = $('#sendBar');
+  const recvBar = $('#recvBar');
+  const saveAsBtn = $('#saveAs');
+  const saveLink = $('#recvSave');
+
+  const ICE = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' }
+    ]
+  };
+
+  const say = (el, text, kind) => {
+    el.textContent = text;
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  };
+
+  const mbps = (bytes, ms) => {
+    if (!ms) return '';
+    const v = (bytes / 1048576) / (ms / 1000);
+    return (v >= 10 ? v.toFixed(0) : v.toFixed(1)) + ' MB/s';
+  };
+
+  const waitUntil = async (pred, timeout, step) => {
+    const t0 = Date.now();
+    while (!pred()) {
+      if (Date.now() - t0 > (timeout || 30000)) return false;
+      await new Promise(r => setTimeout(r, step || 20));
+    }
+    return true;
+  };
+
+  async function packCode(obj) {
+    const raw = new TextEncoder().encode(JSON.stringify(obj));
+    const z = await deflateRaw(raw);
+    return (z ? 'B1.' : 'B0.') + b64url(z || raw);
+  }
+
+  async function unpackCode(str) {
+    const s = String(str || '').replace(/\s+/g, '');
+    const m = /^B([01])\.([A-Za-z0-9\-_]+)$/.exec(s);
+    if (!m) throw new Error('that is not a beam code');
+    let raw = unb64url(m[2]);
+    if (m[1] === '1') raw = await inflateRaw(raw);
+    return JSON.parse(new TextDecoder().decode(raw));
+  }
+
+  async function iceDone(pc, ms) {
+    if (pc.iceGatheringState === 'complete') return;
+    await new Promise((res) => {
+      const t = setTimeout(res, ms || 8000);
+      pc.addEventListener('icegatheringstatechange', () => {
+        if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); }
+      });
+    });
+  }
+
+  const candidateCount = (sdp) => ((sdp || '').match(/a=candidate/g) || []).length;
+
+  function teardown() {
+    try { if (D.dc) D.dc.close(); } catch (_) {}
+    try { if (D.pc) D.pc.close(); } catch (_) {}
+    D.pc = null; D.dc = null; D.sink = null; D.meta = null;
+    D.chunks = []; D.sent = 0; D.acked = 0; D.received = 0; D.lastAck = 0;
+    D.accepted = false; D.disk = false; D.writeChain = Promise.resolve();
+  }
+
+  /* ---------- sender ---------- */
+
+  async function startSend(file) {
+    teardown();
+    D.role = 'send';
+    D.file = file;
+    sendPanel.classList.remove('hidden');
+    recvPanel.classList.add('hidden');
+    dropEl.classList.add('hidden');
+    $('#queue').classList.add('hidden');
+    $('#dName').textContent = file.name || 'file';
+    $('#dSize').textContent = fmt(file.size);
+    offerOut.value = '';
+    answerIn.value = '';
+    sendBar.style.width = '0%';
+    $('#connectBtn').disabled = true;
+    say(sendStatus, 'Creating a connection…');
+
+    try {
+      const pc = new RTCPeerConnection(ICE);
+      D.pc = pc;
+      const dc = pc.createDataChannel('beam', { ordered: true });
+      dc.binaryType = 'arraybuffer';
+      D.dc = dc;
+
+      dc.addEventListener('open', () => {
+        if (D.sent === 0) say(sendStatus, 'Connected — starting transfer…');
+      });
+
+      dc.addEventListener('message', (ev) => {
+        if (typeof ev.data !== 'string') return;
+        let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
+        if (m.t === 'ready') D.accepted = true;
+        else if (m.t === 'ack') D.acked = Math.max(D.acked, Number(m.n) || 0);
+      });
+
+      pc.addEventListener('connectionstatechange', () => {
+        if (pc.connectionState === 'failed') say(sendStatus, 'Connection failed — the network blocked peer-to-peer. Use a link instead.', 'err');
+      });
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await iceDone(pc);
+      const sdp = pc.localDescription.sdp;
+      if (!candidateCount(sdp)) throw new Error('no network path found — try another network');
+      offerOut.value = await packCode({ t: 'o', sdp: sdp });
+      offerOut.focus();
+      offerOut.select();
+      offerOut.scrollTop = 0;
+      $('#connectBtn').disabled = false;
+      say(sendStatus, 'Code ready — send it to them, then paste their reply below.');
+    } catch (err) {
+      say(sendStatus, 'could not start: ' + ((err && err.message) || err), 'err');
+    }
+  }
+
+  $('#connectBtn').addEventListener('click', async () => {
+    const btn = $('#connectBtn');
+    btn.disabled = true;
+    try {
+      const remote = await unpackCode(answerIn.value);
+      if (remote.t !== 'a') throw new Error('that is not a reply code');
+      await D.pc.setRemoteDescription({ type: 'answer', sdp: remote.sdp });
+      say(sendStatus, 'Connecting…');
+
+      await new Promise((resolve, reject) => {
+        if (D.dc.readyState === 'open') return resolve();
+        const t = setTimeout(() => reject(new Error('connection timed out')), 25000);
+        D.dc.addEventListener('open', () => { clearTimeout(t); resolve(); }, { once: true });
+        D.pc.addEventListener('connectionstatechange', () => {
+          if (D.pc && D.pc.connectionState === 'failed') {
+            clearTimeout(t);
+            reject(new Error('connection failed'));
+          }
+        });
+      });
+
+      await streamFile(D.file);
+    } catch (err) {
+      say(sendStatus, (err && err.message) || 'connection failed', 'err');
+      btn.disabled = false;
+    }
+  });
+
+  async function streamFile(file) {
+    const dc = D.dc;
+    const CHUNK = 64 * 1024;
+    const HIGH = 8 * 1024 * 1024;     // datachannel backpressure ceiling
+    const CREDIT = 32 * 1024 * 1024;  // unacked bytes before we pause
+
+    dc.send(JSON.stringify({
+      t: 'meta',
+      name: file.name || 'file',
+      size: file.size,
+      mime: file.type || 'application/octet-stream'
+    }));
+    say(sendStatus, 'Waiting for them to accept…');
+
+    const ok = await waitUntil(() => D.accepted || D.acked > 0, 180000);
+    if (!ok) throw new Error('they did not accept in time');
+    D.accepted = true;
+
+    D.t0 = performance.now();
+    let off = 0;
+
+    while (off < file.size) {
+      if (!D.dc || D.dc.readyState !== 'open') throw new Error('connection closed');
+      if (dc.bufferedAmount > HIGH || (off - D.acked) > CREDIT) {
+        const drained = await waitUntil(
+          () => dc.bufferedAmount < HIGH / 2 && (off - D.acked) < CREDIT,
+          180000, 40
+        );
+        if (!drained) throw new Error('transfer stalled');
+        continue;
+      }
+      const buf = await file.slice(off, off + CHUNK).arrayBuffer();
+      dc.send(buf);
+      off += buf.byteLength;
+      D.sent = off;
+      paintSend(file.size);
+    }
+
+    dc.send(JSON.stringify({ t: 'done' }));
+    sendBar.style.width = '100%';
+    const ms = performance.now() - D.t0;
+    say(sendStatus, 'Sent ' + fmt(file.size) + ' in ' + (ms / 1000).toFixed(1) + 's · ' + mbps(file.size, ms), 'ok');
+  }
+
+  function paintSend(total) {
+    const now = performance.now();
+    if (now - D.paintAt < 90 && D.sent < total) return;
+    D.paintAt = now;
+    const pct = total ? (D.sent / total) * 100 : 0;
+    sendBar.style.width = pct.toFixed(1) + '%';
+    say(sendStatus, 'Sending ' + fmt(D.sent) + ' / ' + fmt(total) + ' · ' + pct.toFixed(0) + '% · ' + mbps(D.sent, now - D.t0));
+  }
+
+  /* ---------- receiver ---------- */
+
+  $('#acceptBtn').addEventListener('click', async () => {
+    teardown();
+    D.role = 'recv';
+    saveAsBtn.classList.add('hidden');
+    saveLink.classList.add('hidden');
+    answerOut.value = '';
+    recvBar.style.width = '0%';
+    say(recvStatus, 'Reading the code…');
+
+    try {
+      const remote = await unpackCode(offerIn.value);
+      if (remote.t !== 'o') throw new Error('that is not a sender code');
+      const pc = new RTCPeerConnection(ICE);
+      D.pc = pc;
+
+      pc.addEventListener('datachannel', (ev) => {
+        D.dc = ev.channel;
+        attachReceiver(ev.channel);
+        say(recvStatus, 'Connected — waiting for the file…');
+      });
+      pc.addEventListener('connectionstatechange', () => {
+        if (pc.connectionState === 'failed') say(recvStatus, 'Connection failed — ask them for a fresh code.', 'err');
+      });
+
+      await pc.setRemoteDescription({ type: 'offer', sdp: remote.sdp });
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await iceDone(pc);
+      answerOut.value = await packCode({ t: 'a', sdp: pc.localDescription.sdp });
+      answerOut.focus();
+      answerOut.select();
+      answerOut.scrollTop = 0;
+      say(recvStatus, 'Reply ready — send it back to them, then keep this tab open.');
+    } catch (err) {
+      say(recvStatus, (err && err.message) || 'that code did not work', 'err');
+    }
+  });
+
+  function attachReceiver(dc) {
+    dc.binaryType = 'arraybuffer';
+    dc.addEventListener('message', (ev) => {
+      if (typeof ev.data === 'string') {
+        let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
+        if (m.t === 'meta') prepareSink(m);
+        else if (m.t === 'done') finishReceive();
+        return;
+      }
+      if (!D.sink) return;
+      const buf = ev.data;
+      D.writeChain = D.writeChain.then(() => D.sink.write(new Uint8Array(buf))).catch(() => {});
+      D.received += buf.byteLength;
+      if (D.received - D.lastAck > 4 * 1024 * 1024) {
+        D.lastAck = D.received;
+        try { dc.send(JSON.stringify({ t: 'ack', n: D.received })); } catch (_) {}
+      }
+      paintRecv();
+    });
+  }
+
+  function prepareSink(meta) {
+    D.meta = meta;
+    D.received = 0;
+    D.lastAck = 0;
+    D.chunks = [];
+    D.disk = false;
+    say(recvStatus, 'Incoming: ' + meta.name + ' · ' + fmt(meta.size));
+
+    if (typeof window.showSaveFilePicker === 'function') {
+      saveAsBtn.classList.remove('hidden');
+      saveAsBtn.onclick = async () => {
+        saveAsBtn.classList.add('hidden');
+        try {
+          const handle = await window.showSaveFilePicker({ suggestedName: meta.name || 'beam-file' });
+          const w = await handle.createWritable();
+          D.sink = { write: (b) => w.write(b), close: () => w.close() };
+          D.disk = true;
+          beginReceive();
+        } catch (_) {
+          saveAsBtn.classList.remove('hidden');
+          say(recvStatus, 'Save cancelled — pick a location to start.', 'warn');
+        }
+      };
+      say(recvStatus, 'Click “Choose where to save” to start.', 'warn');
+    } else {
+      D.sink = { write: (b) => { D.chunks.push(b); }, close: async () => {} };
+      beginReceive();
+    }
+  }
+
+  function beginReceive() {
+    D.t0 = performance.now();
+    try { D.dc.send(JSON.stringify({ t: 'ready' })); } catch (_) {}
+    say(recvStatus, 'Receiving 0%');
+  }
+
+  async function finishReceive() {
+    await D.writeChain;
+    try { if (D.sink && D.sink.close) await D.sink.close(); } catch (_) {}
+
+    if (!D.disk) {
+      const blob = new Blob(D.chunks, { type: D.meta.mime });
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = URL.createObjectURL(blob);
+      saveLink.href = currentUrl;
+      saveLink.download = D.meta.name || 'beam-file';
+      saveLink.classList.remove('hidden');
+    }
+
+    recvBar.style.width = '100%';
+    const ms = performance.now() - D.t0;
+    say(recvStatus, (D.disk ? 'Saved ' : 'Received ') + fmt(D.received) +
+      ' in ' + (ms / 1000).toFixed(1) + 's · ' + mbps(D.received, ms), 'ok');
+    D.chunks = [];
+  }
+
+  function paintRecv() {
+    const now = performance.now();
+    if (now - D.rpaintAt < 90) return;
+    D.rpaintAt = now;
+    const total = D.meta ? D.meta.size : 0;
+    const pct = total ? (D.received / total) * 100 : 0;
+    recvBar.style.width = pct.toFixed(1) + '%';
+    say(recvStatus, 'Receiving ' + fmt(D.received) + ' / ' + fmt(total) + ' · ' + pct.toFixed(0) + '% · ' + mbps(D.received, now - D.t0));
+  }
+
+  /* ---------- mode switching ---------- */
+
+  function setMode(mode) {
+    D.mode = mode;
+    document.querySelectorAll('.mode').forEach(b => {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+
+    const isRecv = mode === 'recv';
+    const isDirect = mode === 'direct';
+
+    dropEl.classList.toggle('hidden', isRecv);
+    $('#queue').classList.toggle('hidden', mode !== 'link');
+    recvPanel.classList.toggle('hidden', !isRecv);
+    if (!isDirect) sendPanel.classList.add('hidden');
+
+    $('#dzTitle').textContent = isDirect ? 'Pick a file to send' : 'Drop a file here';
+    $('#dzSub').innerHTML = isDirect
+      ? 'or <button type="button">browse your files</button> — no size limit, sent browser to browser'
+      : 'or <button type="button">browse your files</button> — up to 2&nbsp;GB per link';
+
+    const HEADS = {
+      link:   ['Drop a file.', 'Get a link.',
+               'Anyone with the link can download it. Sending something huge? <em>Go direct — browser to browser, no size limit.</em>'],
+      direct: ['Pick a file.', 'Send it direct.',
+               'Your browser hands the file straight to theirs. <em>Nothing is uploaded, stored, or capped.</em>'],
+      recv:   ['Got a code?', 'Receive a file.',
+               'Paste the code the sender gave you, then send the reply back. <em>The file comes straight from their browser.</em>']
+    };
+    const head = HEADS[mode] || HEADS.link;
+    $('#h1a').textContent = head[0];
+    $('#h1b').textContent = head[1];
+    $('#heroSub').innerHTML = head[2];
+    $('#eyebrow').textContent = isRecv
+      ? 'No account. No signup. Nothing stored.'
+      : 'No account. No signup. Just a link.';
+
+    if (mode !== 'direct') teardown();
+    if (isRecv) say(recvStatus, 'Waiting for a code…');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.querySelectorAll('.mode').forEach(b => {
+    b.addEventListener('click', () => setMode(b.dataset.mode));
+  });
+
+  $('#sendReset').addEventListener('click', () => {
+    teardown();
+    sendPanel.classList.add('hidden');
+    dropEl.classList.remove('hidden');
+    offerOut.value = '';
+    answerIn.value = '';
+    sendBar.style.width = '0%';
+    say(sendStatus, '—');
+  });
+
+  $('#recvReset').addEventListener('click', () => {
+    teardown();
+    offerIn.value = '';
+    answerOut.value = '';
+    saveLink.classList.add('hidden');
+    saveAsBtn.classList.add('hidden');
+    recvBar.style.width = '0%';
+    say(recvStatus, 'Waiting for a code…');
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const el = document.querySelector(btn.dataset.copy);
+      if (!el || !el.value) { toast('nothing to copy yet', 'err'); return; }
+      const ok = await copyText(el.value);
+      const label = btn.textContent;
+      btn.textContent = ok ? 'copied' : 'select & copy';
+      btn.classList.toggle('ok', ok);
+      setTimeout(() => { btn.textContent = label; btn.classList.remove('ok'); }, 1700);
+    });
+  });
+
   /* -------------------------------------------------------- open dialog  */
 
   const dlg = $('#openDlg');
@@ -1018,6 +1463,7 @@ footer .frow a:hover{color:#c4cbe0}
 
   /* ------------------------------------------------------------- boot    */
 
+  setMode('link');
   openFromHash().catch(() => {});
 })();
 </script>
